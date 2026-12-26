@@ -172,7 +172,15 @@
       else if (/^[a-zëñéàó]$/i.test(e.key)) press(plain(e.key));
     });
 
+    // A new round reuses the same tiles and result dialog.
+    const roundTimers = [];
+    function afterDelay(fn, ms) {
+      roundTimers.push(setTimeout(fn, ms));
+    }
+
     function start(newMode) {
+      roundTimers.forEach(id => clearTimeout(id));
+      roundTimers.length = 0;
       mode = newMode; current = ""; busy = false;
       if (mode === "daily") {
         [answer, meaning] = dailyWord;
@@ -189,7 +197,7 @@
       for (let r = 0; r < ROWS; r++) { board.children[r].classList.remove("won"); paintRow(r, state.guesses[r] || "", state.guesses[r] ? score(state.guesses[r]) : null, false); }
       paintKeys();
       paintHints();
-      if (state.finished) setTimeout(showDone, 300);
+      if (state.finished) afterDelay(showDone, 300);
     }
 
     function score(guess) {
@@ -210,7 +218,7 @@
         tiles[i].textContent = word[i] || "";
         tiles[i].className = "tileg" + (word[i] ? " filled" : "");
         if (!colours) continue;
-        if (animate) setTimeout(() => { tiles[i].classList.add("flip"); sfx.flip(); setTimeout(() => tiles[i].classList.add(colours[i]), 180); }, i * 240);
+        if (animate) afterDelay(() => { tiles[i].classList.add("flip"); sfx.flip(); afterDelay(() => tiles[i].classList.add(colours[i]), 180); }, i * 240);
         else tiles[i].classList.add(colours[i]);
       }
     }
@@ -243,14 +251,14 @@
       const guess = current;
       state.guesses.push(guess); current = ""; busy = true;
       paintRow(r, guess, score(guess), true);
-      setTimeout(() => { paintKeys(); busy = false; }, LEN * 240 + 120);
+      afterDelay(() => { paintKeys(); busy = false; }, LEN * 240 + 120);
       if (guess === answer || state.guesses.length === ROWS) {
         state.finished = true; state.won = guess === answer; paintHints();
         if (mode === "daily") updateStats();
-        setTimeout(() => {
+        afterDelay(() => {
           if (state.won) { board.children[r].classList.add("won"); sfx.win(); confetti(); toast(["Jamm rekk!", "Rafet na!", "Waaw!", "Baax na!", "Phew!", "Just made it!"][r]); }
           else { sfx.lose(); toast(answer.toUpperCase(), 2400); }
-          setTimeout(showDone, 1400);
+          afterDelay(showDone, 1400);
         }, LEN * 240 + 260);
       }
       if (mode === "daily") store.set("today", state);

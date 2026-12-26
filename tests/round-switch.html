@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Practice round switch</title>
+<p id="result">Running…</p>
+<iframe id="game" src="../"></iframe>
+<script>
+  // Run from /tests/round-switch.html on the local development server.
+  const game = document.getElementById("game");
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  game.onload = async () => {
+    const win = game.contentWindow;
+    const doc = game.contentDocument;
+    const result = document.getElementById("result");
+    doc.getElementById("help").close();
+    win.Math.random = () => 0; // The first practice word is ataya.
+    const practice = () => doc.getElementById("practiceBtn").click();
+    function solve() {
+      practice();
+      for (const key of [..."ataya", "Enter"]) doc.querySelector(`[data-k="${key}"]`).click();
+    }
+    solve();
+    practice();
+    await wait(3200);
+    if (doc.querySelector("#done[open], #board .ok, #board .won")) {
+      result.textContent = "FAIL: the previous guess affected the new round";
+      return;
+    }
+    solve();
+    await wait(3200);
+    result.textContent = doc.querySelector("#done[open] #meaning .w")?.textContent === "ataya"
+      ? "PASS" : "FAIL: a completed round should show its answer";
+  };
+</script>
